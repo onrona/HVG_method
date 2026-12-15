@@ -1,0 +1,56 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, alongside the accompanying article."
+title: "HVG_method: Hybrid Variance-Gradient PBLH retrieval from EarthCARE ATLID"
+abstract: >-
+  Reference implementation of the Hybrid Variance-Gradient (HVG) method for
+  retrieving planetary boundary layer height (PBLH) from EarthCARE ATLID
+  attenuated-backscatter observations (A-EBD/A-FM products), combining
+  along-track anisotropic diffusion filtering, variance- and gradient-based
+  diagnostics, a multi-profile consensus vote, and Monte Carlo uncertainty
+  propagation.
+type: software
+version: 0.1.0
+date-released: "2026-12-15"
+license: MIT
+repository-code: "https://github.com/<ORG_OR_USER>/HVG_method"
+authors:
+  - family-names: "Rodríguez-Navarro"
+    given-names: "Onel"
+    affiliation: "Andalusian Institute for Earth System Research (IISTA-CEAMA); Applied Physics Department, University of Granada"
+  - family-names: "Navas-Guzmán"
+    given-names: "Francisco"
+    affiliation: "Andalusian Institute for Earth System Research (IISTA-CEAMA); Applied Physics Department, University of Granada"
+keywords:
+  - EarthCARE
+  - ATLID
+  - planetary boundary layer height
+  - lidar
+  - remote sensing
+  - Monte Carlo uncertainty
+preferred-citation:
+  type: article
+  title: "Improving Planetary Boundary Layer Height Retrievals from EarthCARE ATLID Observations Using a Hybrid Variance-Gradient Approach"
+  authors:
+    - family-names: "Rodríguez-Navarro"
+      given-names: "Onel"
+    - family-names: "Muñiz-Rosado"
+      given-names: "Jorge"
+    - family-names: "Haefele"
+      given-names: "Alexander"
+    - family-names: "Sauvageat"
+      given-names: "Eric"
+    - family-names: "Díaz-Zurita"
+      given-names: "Arlett"
+    - family-names: "Naval-Hernández"
+      given-names: "Victor Manuel"
+    - family-names: "Cazorla"
+      given-names: "Alberto"
+    - family-names: "Pérez-Ramírez"
+      given-names: "Daniel"
+    - family-names: "Alados-Arboledas"
+      given-names: "Lucas"
+    - family-names: "Navas-Guzmán"
+      given-names: "Francisco"
+  # TODO: fill in once the manuscript is published (journal, volume, DOI).
+  journal: "TODO: journal name"
+  year: 2026

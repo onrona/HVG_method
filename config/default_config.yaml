@@ -1,0 +1,90 @@
+# HVG method -- default configuration
+#
+# Every parameter the user can tune for the retrieval lives here. Heights are
+# in metres above ground level (a.g.l.) unless noted otherwise. Values match
+# the manuscript (Rodriguez-Navarro et al., "Improving Planetary Boundary
+# Layer Height Retrievals from EarthCARE ATLID Observations Using a Hybrid
+# Variance-Gradient Approach"), Sect. 3.4, unless a comment says otherwise.
+
+data:
+  # Along-track window: this many ATLID profiles on each side of the profile
+  # closest to the reference point (31 profiles total at ~1 km spacing, ~30 km).
+  half_width_profiles: 15
+  # Height range (a.g.l.) kept from A-EBD before any processing.
+  max_analysis_height_m: 6500.0
+  # Maximum allowed distance between the reference point and the closest
+  # ATLID profile for the overpass to be considered collocated.
+  collocation_radius_km: 20.0
+  # Quality control on the raw attenuated backscatter (sr^-1 m^-1).
+  min_valid_backscatter: 0.0
+  max_valid_backscatter: 3.0e-6
+  # A-EBD per-pixel uncertainty values above this (or non-finite) are treated
+  # as "no usable uncertainty estimate" and left unperturbed in the Monte
+  # Carlo step, as described in Sect. 3.4.4.
+  error_sentinel_threshold_m: 1.0
+  # A profile with at least this fraction of valid bins gets its remaining
+  # gaps filled by log-linear interpolation before filtering (the diffusion
+  # filter has no native NaN handling); profiles below it are left to the
+  # cloud/NaN screening below.
+  min_valid_fraction_for_interp: 0.3
+
+cloud_screening:
+  enabled: true
+  cloud_height_limit_m: 6500.0
+  # A profile is discarded if its own cloud/attenuated-signal fraction, or
+  # that of either along-track neighbour, reaches this percentage (Sect. 3.4.1).
+  cloud_fraction_threshold_pct: 10.0
+  # The whole overpass is rejected if more than this fraction of the window
+  # ends up discarded.
+  max_discarded_fraction_pct: 60.0
+
+diffusion:
+  # Perona-Malik 2D anisotropic diffusion (Sect. 3.4.2), applied to the whole
+  # along-track backscatter matrix before the variance/gradient diagnostics.
+  n_iterations: 20
+  step_size: 0.22
+  # kappa (edge-stopping threshold) is set per overpass as this percentile of
+  # the matrix's own vertical-gradient magnitude, not a fixed constant.
+  kappa_percentile: 90.0
+  # 'rational' (default, better edge preservation) or 'exponential'.
+  edge_stopping_function: rational
+
+diagnostics:
+  # Width (in vertical bins) of the moving window used for the local-variance
+  # diagnostic.
+  variance_window_bins: 3
+
+detection:
+  # Candidate PBLH search range (a.g.l.), applied per profile.
+  min_height_m: 200.0
+  max_height_m: 4500.0
+  # Minimum normalized (0-1) transformed log-gradient for a variance maximum
+  # to be considered "confirmed" by the gradient diagnostic.
+  gradient_confirmation_threshold: 0.1
+
+consensus:
+  # Profiles used for candidate generation and the consensus vote: the
+  # central (station-closest) profile, this many preceding it and this many
+  # following it along the track (10 profiles total by default, Sect. 3.4.3).
+  profiles_before: 5
+  profiles_after: 4
+  # A candidate's consensus score counts how many candidates (from the
+  # profiles above) fall within this many vertical bins of its own height.
+  tolerance_bins: 2
+  # ATLID vertical sampling, used only to report the tolerance in metres.
+  vertical_resolution_m: 103.0
+
+monte_carlo:
+  enabled: true
+  n_simulations: 50
+  random_seed: 42
+  # Percentile pair used to report the noise-related uncertainty (16-84 ==
+  # +/-1 sigma for a Gaussian distribution).
+  uncertainty_percentiles: [16, 84]
+
+output:
+  format: csv
+  # Keep one row per detected candidate layer (not just the selected PBLH) so
+  # the full candidate set stays inspectable; the selected one is flagged by
+  # the "is_selected_pblh" column.
+  include_unselected_candidates: true
