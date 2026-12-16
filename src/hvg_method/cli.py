@@ -24,6 +24,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--config", type=str, default=None, help="Path to a YAML config file (defaults to the packaged config/default_config.yaml).")
     parser.add_argument("--output", type=str, required=True, help="Path to the combined output file.")
     parser.add_argument("--output-format", choices=("csv", "parquet"), default=None, help="Overrides output.format from the config.")
+    parser.add_argument(
+        "--figures-dir", type=str, default=None,
+        help="Directory for per-case summary figures (see output.save_summary_figures in the config). "
+             "Defaults to a 'figures' subdirectory next to --output.",
+    )
     parser.add_argument("--verbose", action="store_true", help="Enable INFO-level logging.")
 
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -45,10 +50,11 @@ def main(argv: list[str] | None = None) -> int:
 
     config = load_config(args.config)
     output_format = args.output_format or config.output.format
+    figures_dir = args.figures_dir or (Path(args.output).parent / "figures" if config.output.save_summary_figures else None)
 
     if args.manifest is not None:
         manifest = pd.read_csv(args.manifest)
-        results = run_batch(manifest, config)
+        results = run_batch(manifest, config, figures_dir=figures_dir)
     else:
         if args.reference_lat is None or args.reference_lon is None:
             parser.error("--reference-lat and --reference-lon are required with --aebd.")
@@ -61,11 +67,12 @@ def main(argv: list[str] | None = None) -> int:
                 reference_lon=args.reference_lon,
                 config=config,
                 case_id=case_id,
+                figures_dir=figures_dir,
             )
             rows = case_result_to_rows(result, include_unselected=config.output.include_unselected_candidates)
         except (CollocationError, CloudScreeningRejection, NoCandidateError) as exc:
             LOGGER.warning("case=%s rejected: %s", case_id, exc)
-            rows = [rejected_case_row(case_id, args.aebd, args.afm, args.reference_lat, args.reference_lon, str(exc))]
+            rows = [rejected_case_row(case_id, args.reference_lat, args.reference_lon, str(exc))]
         results = pd.DataFrame(rows)
 
     write_results(results, args.output, output_format=output_format)

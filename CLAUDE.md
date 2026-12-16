@@ -52,9 +52,16 @@ Python >= 3.9. `src/`-layout package (`src/hvg_method/`), installed editable.
     `edge_stopping_function="rational"`) matched between paper and old code; kept as-is.
 - **Deliberately not ported** from the research code, as undocumented heuristics not in the
   manuscript: the `CONFIRM_SHALLOWEST` flag, the `comportamiento_similar`/`idx_decrecimiento`
-  special-case heuristic, AALD reading, STRATfinder/ceilometer reference lookup,
-  `quality_status` descriptions, and all plotting/figure-generation code. Don't reintroduce these
-  without checking they're actually in the manuscript.
+  special-case heuristic, AALD reading, STRATfinder/ceilometer reference lookup, and
+  `quality_status` descriptions. Don't reintroduce these without checking they're actually in the
+  manuscript.
+- **Optional per-case summary figure** (`src/hvg_method/visualization.py`, gated by
+  `config.output.save_summary_figures`): adapted from the research code's AEBD quicklook,
+  AEBD profile-cases and `plot_montecarlo_case_summary` notebooks/script, but with every overlay
+  that depended on another product or on ground truth (A-ALD/A-CLA PBLH, a ceilometer/
+  STRATfinder profile or reference line) dropped — see "No ground-truth comparison machinery"
+  below, which still applies. matplotlib is an optional dependency (the `visualization` extra),
+  only imported when the flag is on.
 - **The "dijkstra" Monte Carlo variant** from the original research code (an experimental trial,
   not part of the published method) is excluded on purpose — only the "variance" method (the one
   the paper describes) is implemented here.
@@ -66,11 +73,11 @@ Python >= 3.9. `src/`-layout package (`src/hvg_method/`), installed editable.
   A-EBD/A-FM HDF5 generator (`examples/synthetic_data.py`) that mimics the real product's
   `ScienceData` HDF5 group layout and variable names. If extending I/O, keep `io_earthcare.py`
   reading *only* that ESA layout/variable set — don't add JAXA-layout or AALD support unless asked.
-- **Output is one long-format table**, not per-case figures: one row per detected candidate layer
-  per case, case-level fields repeated, `is_selected_pblh` flags the chosen one, and a rejected
-  case still produces exactly one `status="rejected"` row instead of raising out of a batch run.
-  See the README's Output section for the full column reference — keep it in sync if columns
-  change.
+- **Output is one long-format table**: one row per detected candidate layer per case, case-level
+  fields repeated, `is_selected_pblh` flags the chosen one, and a rejected case still produces
+  exactly one `status="rejected"` row instead of raising out of a batch run. See the README's
+  Output section for the full column reference — keep it in sync if columns change. The optional
+  per-case summary figure (above) is additional, opt-in output, not a replacement for this table.
 
 ## Code style
 

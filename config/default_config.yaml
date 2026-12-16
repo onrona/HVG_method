@@ -1,10 +1,12 @@
 # HVG method -- default configuration
 #
-# Every parameter the user can tune for the retrieval lives here. Heights are
-# in metres above ground level (a.g.l.) unless noted otherwise. Values match
-# the manuscript (Rodriguez-Navarro et al., "Improving Planetary Boundary
-# Layer Height Retrievals from EarthCARE ATLID Observations Using a Hybrid
-# Variance-Gradient Approach"), Sect. 3.4, unless a comment says otherwise.
+# The parameters most users will want to tune for the retrieval live here
+# (a couple of internal thresholds are fixed in src/hvg_method/config.py
+# instead). Heights are in metres above ground level (a.g.l.) unless noted
+# otherwise. Values match the manuscript (Rodriguez-Navarro et al., "Improving
+# Planetary Boundary Layer Height Retrievals from EarthCARE ATLID Observations
+# Using a Hybrid Variance-Gradient Approach"), Sect. 3.4, unless a comment says
+# otherwise.
 
 data:
   # Along-track window: this many ATLID profiles on each side of the profile
@@ -22,11 +24,6 @@ data:
   # as "no usable uncertainty estimate" and left unperturbed in the Monte
   # Carlo step, as described in Sect. 3.4.4.
   error_sentinel_threshold_m: 1.0
-  # A profile with at least this fraction of valid bins gets its remaining
-  # gaps filled by log-linear interpolation before filtering (the diffusion
-  # filter has no native NaN handling); profiles below it are left to the
-  # cloud/NaN screening below.
-  min_valid_fraction_for_interp: 0.3
 
 cloud_screening:
   enabled: true
@@ -58,9 +55,6 @@ detection:
   # Candidate PBLH search range (a.g.l.), applied per profile.
   min_height_m: 200.0
   max_height_m: 4500.0
-  # Minimum normalized (0-1) transformed log-gradient for a variance maximum
-  # to be considered "confirmed" by the gradient diagnostic.
-  gradient_confirmation_threshold: 0.1
 
 consensus:
   # Profiles used for candidate generation and the consensus vote: the
@@ -88,3 +82,14 @@ output:
   # the full candidate set stays inspectable; the selected one is flagged by
   # the "is_selected_pblh" column.
   include_unselected_candidates: true
+  # Save a summary_figure_case_<date>.png per case (quicklook + candidate-layer
+  # profile + Monte Carlo summary). Requires matplotlib (the package's
+  # "visualization" extra) and a figures directory (--figures-dir on the CLI).
+  save_summary_figures: false
+  # Half-width (seconds) of along-track context shown in that figure's
+  # quicklook panel around the reference point.
+  quicklook_window_seconds: 60.0
+  # Fixed top of the quicklook panel's height axis (a.g.l.) -- not derived
+  # from the data, so a handful of high-altitude noise spikes can't stretch
+  # the whole panel.
+  quicklook_max_height_m: 6000.0

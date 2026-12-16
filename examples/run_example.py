@@ -29,12 +29,17 @@ def main() -> None:
     data_dir = EXAMPLE_DIR / "data"
     output_dir = EXAMPLE_DIR / "output"
 
+    # n_profiles is larger than the generator's own default (41) purely so the summary figure's
+    # quicklook panel (+/-60s of context around the reference point, by default) has more than
+    # just the ~31-profile analysis window to show; it has no effect on the retrieval itself.
     aebd_path, afm_path = generate_synthetic_overpass(
-        data_dir, station_lat=STATION_LAT, station_lon=STATION_LON, pblh_true_m=TRUE_PBLH_M
+        data_dir, station_lat=STATION_LAT, station_lon=STATION_LON, pblh_true_m=TRUE_PBLH_M, n_profiles=900
     )
     print(f"Synthetic overpass written to {data_dir}")
 
     config = load_config()  # packaged defaults, matching the manuscript
+    config.output.save_summary_figures = True
+    figures_dir = output_dir / "figures"
     result = process_overpass(
         aebd_path=aebd_path,
         afm_path=afm_path,
@@ -42,6 +47,7 @@ def main() -> None:
         reference_lon=STATION_LON,
         config=config,
         case_id="synthetic_example",
+        figures_dir=figures_dir,
     )
 
     print()
@@ -60,6 +66,7 @@ def main() -> None:
     rows = case_result_to_rows(result, include_unselected=config.output.include_unselected_candidates)
     write_results(pd.DataFrame(rows), output_path, output_format="csv")
     print(f"\nFull candidate table written to {output_path}")
+    print(f"Summary figure written to {figures_dir}")
 
 
 if __name__ == "__main__":

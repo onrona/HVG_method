@@ -44,6 +44,9 @@ dev = [
 parquet = [
     "pyarrow>=10.0.0",
 ]
+visualization = [
+    "matplotlib>=3.5.0",
+]
 
 [project.scripts]
 hvg-retrieve = "hvg_method.cli:main"

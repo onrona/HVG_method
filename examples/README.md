@@ -39,3 +39,33 @@ hvg-retrieve --manifest cases.csv --output results.csv
 
 See the top-level `README.md` for the output columns and `config/
 default_config.yaml` for every tunable parameter.
+
+## Real-data example
+
+[`real_case_example/summary_figure_camborne_20250407_orbit4872B.png`](real_case_example/summary_figure_camborne_20250407_orbit4872B.png)
+is the `output.save_summary_figures` summary figure from one real EarthCARE overpass, kept here
+only as a **pre-rendered PNG** (never the source A-EBD/A-FM files themselves, which cannot be
+redistributed — see above) to show what the tool's output looks like on real data, not just the
+synthetic example:
+
+- **Station**: Camborne, UK (reference point 50.214°N, 5.321°W)
+- **Date / orbit**: 2025-04-07, orbit 4872B
+- **Retrieved PBLH**: 1080 m (Monte Carlo median; 16-84th percentile [257, 1080] m, reflecting
+  this overpass's actual per-pixel measurement uncertainty — unlike the synthetic example, where
+  the injected noise is small enough that the spread collapses almost to a point)
+
+Reproduced with:
+
+```python
+from hvg_method import load_config, process_overpass
+
+config = load_config()
+config.output.save_summary_figures = True
+result = process_overpass(
+    aebd_path="ECA_EXBA_ATL_EBD_2A_20250407T013829Z_20250914T121136Z_04872B.ZIP",
+    afm_path="ECA_EXBA_ATL_FM__2A_20250407T013829Z_20250914T110827Z_04872B.ZIP",
+    reference_lat=50.214, reference_lon=-5.321,
+    config=config, case_id="camborne_20250407_orbit4872B",
+    figures_dir="figures",
+)
+```

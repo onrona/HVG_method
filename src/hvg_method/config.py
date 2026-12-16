@@ -81,6 +81,16 @@ class MonteCarloConfig:
 class OutputConfig:
     format: str = "csv"
     include_unselected_candidates: bool = True
+    # Saves one summary_figure_case_<date>.png per case (quicklook + candidate-layer profile +
+    # Monte Carlo summary; see visualization.py) when a figures directory is given. Requires
+    # matplotlib (not a core dependency -- install the package's "visualization" extra).
+    save_summary_figures: bool = False
+    # Half-width (seconds) of along-track context shown in that figure's quicklook panel around
+    # the reference point -- wider than the (profile-count-bounded) analysis window itself.
+    quicklook_window_seconds: float = 60.0
+    # Fixed top of the quicklook panel's height axis (a.g.l.) -- not derived from the data, so a
+    # handful of high-altitude noise spikes can't stretch the whole panel.
+    quicklook_max_height_m: float = 6000.0
 
 
 @dataclass

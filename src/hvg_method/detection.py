@@ -3,7 +3,7 @@ that picks the representative PBLH for an overpass (manuscript Sect. 3.4.3).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.signal import find_peaks
@@ -11,11 +11,16 @@ from scipy.signal import find_peaks
 
 @dataclass
 class ProfileCandidate:
-    """The single candidate PBLH height produced by one profile."""
+    """The candidate PBLH height produced by one profile (``height_m``, used
+    in the cross-profile consensus vote), plus every layer height the
+    variance-gradient diagnostic detected in that same profile
+    (``detected_heights_m``, ascending), ``height_m`` included.
+    """
 
     profile_offset: int
     height_m: float
     confirmed_by_gradient: bool
+    detected_heights_m: list[float] = field(default_factory=list)
 
 
 @dataclass
@@ -27,6 +32,7 @@ class ConsensusCandidate:
     confirmed_by_gradient: bool
     consensus_score: int
     is_selected: bool
+    detected_heights_m: list[float] = field(default_factory=list)
 
 
 def detect_profile_candidate(
@@ -87,6 +93,7 @@ def detect_profile_candidate(
         profile_offset=0,  # filled in by the caller, which knows the offset
         height_m=float(heights[selected]),
         confirmed_by_gradient=is_confirmed,
+        detected_heights_m=[float(heights[i]) for i in maxima],
     )
 
 
@@ -123,6 +130,7 @@ def detect_candidates(
                     profile_offset=offset,
                     height_m=candidate.height_m,
                     confirmed_by_gradient=candidate.confirmed_by_gradient,
+                    detected_heights_m=candidate.detected_heights_m,
                 )
             )
     return candidates
@@ -177,6 +185,7 @@ def rank_candidates(
             confirmed_by_gradient=candidate.confirmed_by_gradient,
             consensus_score=score,
             is_selected=(rank == 0),
+            detected_heights_m=candidate.detected_heights_m,
         )
         for rank, (candidate, score, _gap) in enumerate(ranked)
     ]

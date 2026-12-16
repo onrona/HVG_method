@@ -4,7 +4,7 @@ PBLH, at the representative profile chosen by the consensus vote
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -22,6 +22,10 @@ class MonteCarloResult:
     std_m: float
     lower_percentile_m: float
     upper_percentile_m: float
+    # One row per realization: that realization's own diffusion-smoothed backscatter profile at
+    # ``representative_column`` (n_simulations, n_levels) -- kept for the Monte Carlo summary
+    # figure (see visualization.py), which needs more than the final per-realization PBLH.
+    noisy_profiles_m: np.ndarray = field(default_factory=lambda: np.empty((0, 0)))
 
 
 def run_monte_carlo(
@@ -53,6 +57,7 @@ def run_monte_carlo(
     heights_at_representative = height_matrix[:, representative_column]
 
     pblh_values = []
+    noisy_profiles = []
     for _ in range(n_simulations):
         noise = rng.normal(loc=0.0, scale=effective_sigma)
         noisy_backscatter = np.clip(raw_backscatter + noise, 0.0, None)
@@ -64,6 +69,7 @@ def run_monte_carlo(
             step_size=diffusion_step_size,
             edge_stopping_function=diffusion_edge_stopping_function,
         )
+        noisy_profiles.append(smoothed[:, representative_column])
         variance_norm, gradient_norm = compute_normalized_var_grad(
             smoothed, height_matrix, variance_window_bins=variance_window_bins
         )
@@ -78,6 +84,7 @@ def run_monte_carlo(
         if candidate is not None:
             pblh_values.append(candidate.height_m)
 
+    noisy_profiles_m = np.array(noisy_profiles, dtype=float)
     values = np.array(pblh_values, dtype=float)
     if values.size == 0:
         return MonteCarloResult(
@@ -88,6 +95,7 @@ def run_monte_carlo(
             std_m=float("nan"),
             lower_percentile_m=float("nan"),
             upper_percentile_m=float("nan"),
+            noisy_profiles_m=noisy_profiles_m,
         )
 
     lower, upper = percentiles
@@ -99,4 +107,5 @@ def run_monte_carlo(
         std_m=float(np.std(values)),
         lower_percentile_m=float(np.percentile(values, lower)),
         upper_percentile_m=float(np.percentile(values, upper)),
+        noisy_profiles_m=noisy_profiles_m,
     )

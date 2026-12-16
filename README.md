@@ -49,9 +49,11 @@ tolerance, Monte Carlo settings, ...) is a configuration value — see
 [`config/default_config.yaml`](config/default_config.yaml), defaulted to the values reported in
 the manuscript.
 
-What this package deliberately does **not** do: compare against A-ALD/A-CLA, use any ground-based
-reference instrument, or produce the diagnostic figures of the authors' internal research code.
-Output is a single results table (see [Output](#output) below); any plotting is left to the user.
+What this package deliberately does **not** do: compare against A-ALD/A-CLA, or use any
+ground-based reference instrument. Output is a single results table (see [Output](#output)
+below); optionally, a per-case summary figure can also be generated (see
+[Summary figures](#summary-figures)) — it only ever shows this package's own retrieval, never a
+second product or reference to compare against.
 
 ## Installation
 
@@ -115,7 +117,9 @@ hvg-retrieve --manifest cases.csv --output results.csv
 ```
 
 Use `--config path/to/your_config.yaml` to override any parameter (see
-[Configuration](#configuration)); omitted, the packaged defaults are used.
+[Configuration](#configuration)); omitted, the packaged defaults are used. Add `--figures-dir` (and
+set `output.save_summary_figures: true` in your config) to also save a per-case summary figure —
+see [Summary figures](#summary-figures).
 
 ### As a library
 
@@ -160,14 +164,14 @@ at real MAAP-downloaded files.
 All tunable parameters live in one YAML file, grouped by pipeline stage:
 
 | Section | Controls |
-| `data` | along-track window width, max analysis height, collocation radius, backscatter QC bounds, gap-filling threshold |
+| `data` | along-track window width, max analysis height, collocation radius, backscatter QC bounds |
 | `cloud_screening` | enable/disable, cloud-fraction threshold, max allowed discarded fraction |
 | `diffusion` | Perona-Malik iteration count, step size, adaptive-kappa percentile, edge-stopping function |
 | `diagnostics` | local-variance window width |
-| `detection` | PBLH search height range (min/max), gradient-confirmation threshold |
+| `detection` | PBLH search height range (min/max) |
 | `consensus` | number of profiles before/after the reference profile used for the vote, consensus height tolerance |
 | `monte_carlo` | enable/disable, number of simulations, random seed, uncertainty percentiles |
-| `output` | file format, whether to keep unselected candidates in the output |
+| `output` | file format, whether to keep unselected candidates in the output, whether to save per-case summary figures |
 
 Defaults in [`config/default_config.yaml`](config/default_config.yaml) match the manuscript;
 override any subset by copying that file and passing `--config your_copy.yaml` (CLI) or
@@ -183,9 +187,9 @@ repeated on every row and the chosen layer flagged by `is_selected_pblh`.
 | Column | Meaning |
 | `case_id`, `status` | case identifier; `"ok"` or `"rejected"` |
 | `rejection_reason` | present only when `status == "rejected"` |
-| `aebd_path`, `afm_path`, `orbit_frame` | source files and parsed orbit/frame id |
-| `reference_latitude`, `reference_longitude` | the point the user asked to retrieve PBLH at |
-| `distance_to_reference_km` | distance from that point to the closest ATLID profile |
+| `orbit_frame` | parsed orbit/frame id |
+| `reference_latitude`, `reference_longitude` | the point the user asked to retrieve PBLH at (e.g. a ground station); the only location input the pipeline needs to pick which ATLID profile to use |
+| `distance_to_reference_km` | distance from `reference_latitude`/`reference_longitude` to the *closest ATLID profile* in the overpass (the along-track window's center profile) — not generally 0, since the satellite ground track rarely passes exactly over the reference point; `CollocationError` is raised instead if this exceeds `data.collocation_radius_km` |
 | `n_profiles_in_window`, `n_profiles_discarded_by_cloud` | window bookkeeping |
 | `kappa_used` | adaptive diffusion kappa actually used for this case |
 | `selected_pblh_m` | the retrieved PBLH (repeated on every candidate row for convenience) |
@@ -193,12 +197,43 @@ repeated on every row and the chosen layer flagged by `is_selected_pblh`.
 | `mc_*` | Monte Carlo summary: `n_valid`/`n_requested`, `median_pblh_m`, `std_m`, `lower_percentile_m`, `upper_percentile_m` |
 | `profile_offset` | this candidate's along-track offset (in profiles) from the reference profile |
 | `profile_latitude`, `profile_longitude`, `profile_time` | location/time of *this* candidate's own profile |
-| `candidate_height_m` | this candidate's detected height |
+| `candidate_height_m` | this candidate's detected height: the one of `profile_detected_heights_m` used in the cross-profile consensus vote (lowest confirmed layer, or lowest layer of any kind if none was confirmed) |
+| `profile_detected_heights_m` | *every* layer height the variance-gradient diagnostic found in this candidate's own profile (ascending, `;`-separated, metres), not just `candidate_height_m` — e.g. `"320;1203;2874"` |
 | `confirmed_by_gradient` | whether the gradient diagnostic confirmed this candidate |
 | `consensus_score` | how many other candidates agreed with this one |
 | `is_selected_pblh` | `True` for exactly one row per successful case |
 
 Set `output.include_unselected_candidates: false` to keep only the selected row per case.
+
+All latitude/longitude columns are rounded to 3 decimals (~110 m) and all PBLH-related height
+columns (`selected_pblh_m`, `candidate_height_m`, `mc_median_pblh_m`, `mc_std_m`,
+`mc_lower_percentile_m`, `mc_upper_percentile_m`) are rounded to the nearest integer metre; this
+rounding is applied once, on write (`write_results`), not during the retrieval itself.
+
+## Summary figures
+
+Set `output.save_summary_figures: true` (or, in library code, `config.output.save_summary_figures
+= True`) to additionally save one `summary_figure_case_<date>.png` per case:
+
+- **Quicklook** — an ESA-quicklook-style curtain (log color scale, dual lat/lon and UTC/LST axes)
+  around the reference point, with its location marked by a dashed line. Shown here is
+  `output.quicklook_window_seconds` (+/-60 s by default) of along-track context pulled directly
+  from the A-EBD file — wider than the (profile-count-bounded) analysis window itself, which is
+  typically just a few seconds wide.
+- **Candidate layers** — the diffusion-smoothed profile at the consensus-selected profile, with
+  every layer `profile_detected_heights_m` found on it marked, and the one picked as PBLH drawn as
+  a reference line.
+- **Monte Carlo summary** — that same profile's Monte Carlo spread (boxplots at coarse height
+  levels) and the resulting PBLH distribution (histogram + KDE, median and percentile band).
+
+This never shows a second product or ground-truth reference to compare against (see
+[Method summary](#method-summary)) — only this package's own retrieval.
+
+Requires matplotlib, an optional dependency (`pip install hvg-method[visualization]`, or install
+`matplotlib` directly — it's commented in `requirements.txt`/`environment.yml`), only imported
+when the flag is actually on. On the CLI, figures are saved under `--figures-dir` (defaults to a
+`figures/` subdirectory next to `--output`); as a library, pass `figures_dir=` to
+`process_overpass`/`run_batch`.
 
 ## Repository layout
 
@@ -212,6 +247,7 @@ src/hvg_method/               the package
   detection.py                  per-profile candidate detection + consensus ranking
   montecarlo.py                 uncertainty propagation
   pipeline.py                   end-to-end orchestration, CSV/Parquet output
+  visualization.py               optional per-case summary figure (matplotlib)
   cli.py                         hvg-retrieve entry point
   config.py                     typed configuration (dataclasses <-> YAML)
   geo.py                         haversine distance / closest-profile lookup

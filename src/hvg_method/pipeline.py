@@ -43,6 +43,7 @@ class CandidateRow:
     confirmed_by_gradient: bool
     consensus_score: int
     is_selected_pblh: bool
+    detected_heights_m: list[float] = field(default_factory=list)
 
 
 @dataclass
@@ -78,12 +79,19 @@ def process_overpass(
     afm_path: str | Path | None = None,
     case_id: str | None = None,
     rng: np.random.Generator | None = None,
+    figures_dir: str | Path | None = None,
 ) -> CaseResult:
     """Run the full HVG retrieval for one EarthCARE overpass at one point.
 
     Raises :class:`~hvg_method.preprocessing.CollocationError`,
     :class:`~hvg_method.preprocessing.CloudScreeningRejection` or
     :class:`NoCandidateError` if the case must be rejected at any stage.
+
+    When ``config.output.save_summary_figures`` is enabled, also saves a
+    ``summary_figure_case_<date>.png`` under ``figures_dir`` (see
+    :func:`hvg_method.visualization.save_case_summary_figure`); this requires
+    matplotlib (the package's "visualization" extra), only imported here when
+    the flag is actually on.
     """
     aebd = read_aebd(aebd_path)
     case_id = case_id or Path(aebd_path).stem
@@ -164,11 +172,12 @@ def process_overpass(
             confirmed_by_gradient=c.confirmed_by_gradient,
             consensus_score=c.consensus_score,
             is_selected_pblh=c.is_selected,
+            detected_heights_m=c.detected_heights_m,
         )
         for c in ranked
     ]
 
-    return CaseResult(
+    case_result = CaseResult(
         case_id=case_id,
         aebd_path=str(aebd_path),
         afm_path=str(afm_path) if afm_path is not None else None,
@@ -188,6 +197,37 @@ def process_overpass(
         candidates=candidate_rows,
     )
 
+    if config.output.save_summary_figures:
+        if figures_dir is None:
+            LOGGER.warning(
+                "case=%s: output.save_summary_figures is enabled but no figures_dir was given; skipping figure.",
+                case_id,
+            )
+        else:
+            from .visualization import save_case_summary_figure
+
+            save_case_summary_figure(
+                case_id=case_id,
+                orbit_frame=window.orbit_frame,
+                aebd=aebd,
+                window=window,
+                smoothed=smoothed,
+                representative_column=representative_column,
+                selected=selected,
+                monte_carlo=monte_carlo,
+                output_dir=figures_dir,
+                quicklook_half_width_seconds=config.output.quicklook_window_seconds,
+                quicklook_max_height_m=config.output.quicklook_max_height_m,
+            )
+
+    return case_result
+
+
+def _format_height_list(heights_m: list[float]) -> str:
+    """Round each height to the nearest metre and join ascending, ``;``-separated
+    (CSV-friendly: unlike a comma, ``;`` never collides with the field delimiter)."""
+    return ";".join(str(round(h)) for h in heights_m)
+
 
 def case_result_to_rows(result: CaseResult, include_unselected: bool = True) -> list[dict]:
     """Flatten a :class:`CaseResult` into the long-format rows written to the
@@ -197,8 +237,6 @@ def case_result_to_rows(result: CaseResult, include_unselected: bool = True) -> 
     shared = {
         "case_id": result.case_id,
         "status": "ok",
-        "aebd_path": result.aebd_path,
-        "afm_path": result.afm_path,
         "orbit_frame": result.orbit_frame,
         "reference_latitude": result.reference_latitude,
         "reference_longitude": result.reference_longitude,
@@ -231,6 +269,7 @@ def case_result_to_rows(result: CaseResult, include_unselected: bool = True) -> 
                 "profile_longitude": candidate.profile_longitude,
                 "profile_time": candidate.profile_time,
                 "candidate_height_m": candidate.candidate_height_m,
+                "profile_detected_heights_m": _format_height_list(candidate.detected_heights_m),
                 "confirmed_by_gradient": candidate.confirmed_by_gradient,
                 "consensus_score": candidate.consensus_score,
                 "is_selected_pblh": candidate.is_selected_pblh,
@@ -240,13 +279,11 @@ def case_result_to_rows(result: CaseResult, include_unselected: bool = True) -> 
     return rows
 
 
-def rejected_case_row(case_id: str, aebd_path: str, afm_path: str | None, reference_lat: float, reference_lon: float, reason: str) -> dict:
+def rejected_case_row(case_id: str, reference_lat: float, reference_lon: float, reason: str) -> dict:
     return {
         "case_id": case_id,
         "status": "rejected",
         "rejection_reason": reason,
-        "aebd_path": str(aebd_path),
-        "afm_path": str(afm_path) if afm_path is not None else None,
         "reference_latitude": reference_lat,
         "reference_longitude": reference_lon,
     }
@@ -256,6 +293,7 @@ def run_batch(
     manifest: pd.DataFrame,
     config: HVGConfig,
     seed: int | None = None,
+    figures_dir: str | Path | None = None,
 ) -> pd.DataFrame:
     """Process every row of ``manifest`` and return the combined long-format
     results table (see :func:`case_result_to_rows`).
@@ -263,7 +301,8 @@ def run_batch(
     ``manifest`` must have columns ``aebd_path``, ``reference_lat`` and
     ``reference_longitude``, plus the optional ``afm_path`` and ``case_id``.
     A rejected case contributes a single row with ``status="rejected"`` and a
-    ``rejection_reason`` instead of raising.
+    ``rejection_reason`` instead of raising. ``figures_dir`` is forwarded to
+    :func:`process_overpass` (see ``config.output.save_summary_figures``).
     """
     rng = np.random.default_rng(seed if seed is not None else config.monte_carlo.random_seed)
     all_rows: list[dict] = []
@@ -285,16 +324,43 @@ def run_batch(
                 config=config,
                 case_id=case_id,
                 rng=rng,
+                figures_dir=figures_dir,
             )
             all_rows.extend(case_result_to_rows(result, include_unselected=config.output.include_unselected_candidates))
         except (CollocationError, CloudScreeningRejection, NoCandidateError) as exc:
             LOGGER.warning("case=%s rejected: %s", case_id, exc)
-            all_rows.append(rejected_case_row(case_id, aebd_path, afm_path, reference_lat, reference_lon, str(exc)))
+            all_rows.append(rejected_case_row(case_id, reference_lat, reference_lon, str(exc)))
 
     return pd.DataFrame(all_rows)
 
 
+_LAT_LON_COLUMNS = (
+    "reference_latitude",
+    "reference_longitude",
+    "selected_profile_latitude",
+    "selected_profile_longitude",
+    "profile_latitude",
+    "profile_longitude",
+)
+_PBLH_COLUMNS = (
+    "selected_pblh_m",
+    "candidate_height_m",
+    "mc_median_pblh_m",
+    "mc_std_m",
+    "mc_lower_percentile_m",
+    "mc_upper_percentile_m",
+)
+
+
 def write_results(results: pd.DataFrame, output_path: str | Path, output_format: str = "csv") -> None:
+    results = results.copy()
+    for column in _LAT_LON_COLUMNS:
+        if column in results.columns:
+            results[column] = results[column].round(3)
+    for column in _PBLH_COLUMNS:
+        if column in results.columns:
+            results[column] = results[column].round().astype("Int64")
+
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     if output_format == "csv":
