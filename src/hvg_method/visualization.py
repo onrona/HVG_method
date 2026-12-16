@@ -483,7 +483,7 @@ def save_case_summary_figure(
         monte_carlo.median_m,
     )
 
-    ax_mc_hist = fig.add_subplot(gs[1, 2], sharey=ax_mc_profile)
+    ax_mc_hist = fig.add_subplot(gs[1, 2])
     _plot_mc_histogram_panel(
         ax_mc_hist, monte_carlo.pblh_values_m, monte_carlo.median_m,
         monte_carlo.lower_percentile_m, monte_carlo.upper_percentile_m,
