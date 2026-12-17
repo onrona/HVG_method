@@ -145,8 +145,12 @@ aborts on one bad case.
 
 ### Example
 
-No real ESA data ships with this repository (ATLID products are distributed through ESA's
-[MAAP platform](https://portal.maap.eo.esa.int/) and cannot be redistributed). Instead,
+No real ESA data ships with this repository. ATLID products are openly accessible to anyone with
+a free ESA [EO Sign In](https://eoiam-idp.eo.esa.int/) account, via ESA's
+[MAAP Explorer](https://explorer.maap.eo.esa.int/) (see
+[ESA's EarthCARE data page](https://earth.esa.int/eogateway/missions/earthcare/data) for the
+access steps) — but ESA's data policy does not allow redistributing the products themselves, so
+none are bundled here. Instead,
 [`examples/`](examples/) builds a synthetic A-EBD/A-FM file pair with the same HDF5 layout and
 variable names as the real products, and runs the full pipeline against it:
 
@@ -267,9 +271,13 @@ fixtures; no external data access is required.
 ## Data access
 
 This package reads ESA EarthCARE ATLID Level-2a A-EBD and A-FM products (HDF5, ESA baseline
-naming convention). These products are distributed to registered users through ESA's
-[MAAP platform](https://portal.maap.eo.esa.int/) under ESA's own data policy and are **not**
-included in this repository.
+naming convention). These products are openly accessible to anyone: create a free
+[EO Sign In](https://eoiam-idp.eo.esa.int/) account (ESA's authentication system for its Earth
+Observation services), then browse and download them from ESA's
+[MAAP Explorer](https://explorer.maap.eo.esa.int/) — see
+[ESA's EarthCARE data page](https://earth.esa.int/eogateway/missions/earthcare/data) for the full
+access steps. They are **not** included in this repository because ESA's data policy does not
+allow redistributing the products themselves.
 
 ## License
 

@@ -68,8 +68,11 @@ Python >= 3.9. `src/`-layout package (`src/hvg_method/`), installed editable.
 - **No ground-truth comparison machinery** (E-PROFILE/STRATfinder ceilometers, AALD/ACLA) — this
   tool only retrieves PBLH from ATLID at a user-given reference lat/lon. Comparison/validation
   against other instruments is out of scope for this repo.
-- **No real ESA data is bundled** (EarthCARE ATLID A-EBD/A-FM products are distributed via ESA's
-  MAAP platform and cannot be redistributed). The example and tests both use a synthetic
+- **No real ESA data is bundled.** EarthCARE ATLID A-EBD/A-FM products are openly accessible to
+  anyone with a free ESA EO Sign In account via ESA's MAAP Explorer (see
+  <https://earth.esa.int/eogateway/missions/earthcare/data>) — access is open, not restricted to
+  vetted users, but ESA's data policy does not allow redistributing the products themselves, so
+  none are bundled here. The example and tests both use a synthetic
   A-EBD/A-FM HDF5 generator (`examples/synthetic_data.py`) that mimics the real product's
   `ScienceData` HDF5 group layout and variable names. If extending I/O, keep `io_earthcare.py`
   reading *only* that ESA layout/variable set — don't add JAXA-layout or AALD support unless asked.

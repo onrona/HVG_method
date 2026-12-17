@@ -1,8 +1,11 @@
 # Example
 
-Real EarthCARE ATLID products (A-EBD, A-FM) are distributed through ESA's
-[MAAP platform](https://portal.maap.eo.esa.int/) under ESA/JAXA's own data
-policy and cannot be bundled with this repository. This directory instead
+Real EarthCARE ATLID products (A-EBD, A-FM) are openly accessible to anyone with a free ESA
+[EO Sign In](https://eoiam-idp.eo.esa.int/) account, via ESA's
+[MAAP Explorer](https://explorer.maap.eo.esa.int/) (see
+[ESA's EarthCARE data page](https://earth.esa.int/eogateway/missions/earthcare/data) for the
+access steps) — but ESA's data policy does not allow redistributing the products themselves, so
+none are bundled with this repository. This directory instead
 builds a **synthetic** overpass with the same file layout and variable names
 as the real A-EBD/A-FM products, so the whole pipeline (window extraction,
 cloud screening, anisotropic diffusion, variance/gradient diagnostics,
