@@ -21,6 +21,7 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+*DE.md
 
 # Outputs
 examples/output/
