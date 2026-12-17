@@ -52,7 +52,7 @@ visualization = [
 hvg-retrieve = "hvg_method.cli:main"
 
 [project.urls]
-Repository = "https://github.com/<ORG_OR_USER>/HVG_method"
+Repository = "https://github.com/onrona/HVG_method"
 
 [tool.setuptools.packages.find]
 where = ["src"]
