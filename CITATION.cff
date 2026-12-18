@@ -9,10 +9,14 @@ abstract: >-
   diagnostics, a multi-profile consensus vote, and Monte Carlo uncertainty
   propagation.
 type: software
-version: 0.1.0
-date-released: "2026-12-15"
+version: 0.1.1
+date-released: "2026-12-18"
 license: MIT
 repository-code: "https://github.com/onrona/HVG_method"
+identifiers:
+  - type: doi
+    value: "10.6084/m9.figshare.35396320.v2"
+    description: "Archived software release (figshare)"
 authors:
   - family-names: "Rodríguez-Navarro"
     given-names: "Onel"

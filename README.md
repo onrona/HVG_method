@@ -285,5 +285,13 @@ allow redistributing the products themselves.
 
 ## Citing this software
 
+[![DOI](https://img.shields.io/badge/DOI-10.6084%2Fm9.figshare.35396320.v2-blue)](https://doi.org/10.6084/m9.figshare.35396320.v2)
+
+This software is archived on figshare:
+
+> Rodríguez-Navarro, Onel; Navas-Guzmán, Francisco (2026). HVG_method: Hybrid Variance-Gradient
+> PBLH retrieval from EarthCARE ATLID. figshare. Software.
+> <https://doi.org/10.6084/m9.figshare.35396320.v2>
+
 See [`CITATION.cff`](CITATION.cff) for machine-readable citation metadata, and cite the
 manuscript above once published.
